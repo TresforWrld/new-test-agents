@@ -1,944 +1,944 @@
-1	<!DOCTYPE html>
-2	<html lang="en">
-3	<head>
-4	    <meta charset="UTF-8" />
-5	    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-6	    <title>ANICADE TECH — Multi-Agent System</title>
-7	    <script src="https://cdn.tailwindcss.com"></script>
-8	    <link rel="preconnect" href="https://fonts.googleapis.com" />
-9	    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-10	    <style>
-11	        * { margin: 0; padding: 0; box-sizing: border-box; }
-12	        body { font-family: 'Inter', system-ui, sans-serif; background: #0b1120; color: #e2e8f0; min-height: 100vh; }
-13	        ::-webkit-scrollbar { width: 6px; }
-14	        ::-webkit-scrollbar-track { background: #1e293b; }
-15	        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
-16	
-17	        @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
-18	        @keyframes fade-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-19	        @keyframes slide-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-20	        @keyframes glow { 0%, 100% { box-shadow: 0 0 5px rgba(59, 130, 246, 0.3); } 50% { box-shadow: 0 0 20px rgba(59, 130, 246, 0.6); } }
-21	        @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-22	        @keyframes notification-in { from { opacity: 0; transform: translateX(100px); } to { opacity: 1; transform: translateX(0); } }
-23	        @keyframes notification-out { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(100px); } }
-24	
-25	        .animate-fade { animation: fade-in 0.4s ease forwards; }
-26	        .animate-slide { animation: slide-up 0.5s ease forwards; }
-27	        .pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
-28	        .glow-border { animation: glow 3s ease-in-out infinite; }
-29	        .spin-slow { animation: spin-slow 3s linear infinite; }
-30	
-31	        .agent-card { transition: all 0.25s ease; cursor: default; }
-32	        .agent-card:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3); }
-33	        .agent-card.busy { border-color: #f59e0b; }
-34	        .agent-card.offline { opacity: 0.5; }
-35	
-36	        .service-btn { transition: all 0.2s ease; cursor: pointer; }
-37	        .service-btn:hover { border-color: #3b82f6; transform: translateY(-1px); }
-38	        .service-btn.selected { border-color: #3b82f6; background: rgba(59, 130, 246, 0.1); }
-39	
-40	        .tab { transition: all 0.2s ease; cursor: pointer; }
-41	        .tab:hover { color: #93c5fd; }
-42	        .tab.active { color: #60a5fa; border-bottom-color: #3b82f6; }
-43	
-44	        .toast { animation: notification-in 0.4s ease forwards; }
-45	        .toast.dismiss { animation: notification-out 0.4s ease forwards; }
-46	
-47	        .log-entry { animation: fade-in 0.3s ease forwards; border-left: 3px solid transparent; padding-left: 12px; }
-48	        .log-entry.ana { border-left-color: #a78bfa; }
-49	        .log-entry.web { border-left-color: #60a5fa; }
-50	        .log-entry.marketing { border-left-color: #f472b6; }
-51	        .log-entry.ads { border-left-color: #fb923c; }
-52	        .log-entry.ai { border-left-color: #22d3ee; }
-53	        .log-entry.design { border-left-color: #fb7185; }
-54	        .log-entry.products { border-left-color: #34d399; }
-55	        .log-entry.social { border-left-color: #facc15; }
-56	        .log-entry.support { border-left-color: #14b8a6; }
-57	        .log-entry.sales { border-left-color: #fbbf24; }
-58	        .log-entry.marketplace { border-left-color: #818cf8; }
-59	        .log-entry.system { border-left-color: #64748b; }
-60	        .log-entry.order { border-left-color: #f97316; }
-61	
-62	        .modal-overlay { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(4px); }
-63	        .modal-content { animation: slide-up 0.3s ease forwards; }
-64	
-65	        .badge { font-size: 10px; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
-66	        .badge-pending { background: rgba(234, 179, 8, 0.15); color: #eab308; }
-67	        .badge-active { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
-68	        .badge-done { background: rgba(34, 197, 94, 0.15); color: #22c55e; }
-69	
-70	        .stat-card { transition: all 0.2s; }
-71	        .stat-card:hover { transform: translateY(-2px); }
-72	
-73	        input, select, textarea { outline: none; transition: border-color 0.2s; }
-74	        input:focus, select:focus, textarea:focus { border-color: #3b82f6 !important; }
-75	
-76	        @media (max-width: 768px) {
-77	            .mobile-hidden { display: none; }
-78	            .mobile-full { grid-column: 1 / -1; }
-79	        }
-80	    </style>
-81	</head>
-82	<body>
-83	
-84	    <!-- ====== TOAST CONTAINER ====== -->
-85	    <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
-86	
-87	    <!-- ====== TOP HEADER ====== -->
-88	    <header class="border-b border-gray-800/60 bg-gray-900/50 backdrop-blur-sm sticky top-0 z-40">
-89	        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between flex-wrap gap-3">
-90	            <div class="flex items-center gap-3">
-91	                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm">AT</div>
-92	                <div>
-93	                    <h1 class="text-lg font-bold text-white tracking-tight">ANICADE TECH</h1>
-94	                    <p class="text-xs text-gray-500">Multi-Agent Orchestration System</p>
-95	                </div>
-96	            </div>
-97	            <div class="flex items-center gap-4 flex-wrap">
-98	                <span id="statusBadge" class="flex items-center gap-2 text-xs px-3 py-1.5 rounded-full bg-green-900/20 text-green-400 border border-green-800/30">
-99	                    <span class="w-2 h-2 bg-green-400 rounded-full pulse-dot"></span> System Online
-100	                </span>
-101	                <span class="text-xs text-gray-500">v1.0</span>
-102	                <button onclick="resetSystem()" class="text-xs px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-400 transition-colors">Reset</button>
-103	            </div>
-104	        </div>
-105	    </header>
-106	
-107	    <!-- ====== MAIN LAYOUT ====== -->
-108	    <div class="max-w-7xl mx-auto px-4 py-6">
-109	
-110	        <!-- TABS -->
-111	        <div class="flex gap-6 border-b border-gray-800 mb-6 overflow-x-auto">
-112	            <button class="tab active pb-3 text-sm font-medium border-b-2 border-transparent" data-tab="dashboard">Dashboard</button>
-113	            <button class="tab pb-3 text-sm font-medium border-b-2 border-transparent text-gray-500" data-tab="services">Services</button>
-114	            <button class="tab pb-3 text-sm font-medium border-b-2 border-transparent text-gray-500" data-tab="orders">Orders</button>
-115	            <button class="tab pb-3 text-sm font-medium border-b-2 border-transparent text-gray-500" data-tab="activity">Activity Log</button>
-116	        </div>
-117	
-118	        <!-- ====== TAB: DASHBOARD ====== -->
-119	        <div id="tab-dashboard" class="tab-content">
-120	
-121	            <!-- Stats Row -->
-122	            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-123	                <div class="stat-card bg-gray-800/40 rounded-xl p-4 border border-gray-700/30">
-124	                    <p class="text-xs text-gray-500 mb-1">Agents Online</p>
-125	                    <p id="statAgents" class="text-2xl font-bold text-blue-400">11</p>
-126	                </div>
-127	                <div class="stat-card bg-gray-800/40 rounded-xl p-4 border border-gray-700/30">
-128	                    <p class="text-xs text-gray-500 mb-1">Services</p>
-129	                    <p id="statServices" class="text-2xl font-bold text-purple-400">46</p>
-130	                </div>
-131	                <div class="stat-card bg-gray-800/40 rounded-xl p-4 border border-gray-700/30">
-132	                    <p class="text-xs text-gray-500 mb-1">Orders</p>
-133	                    <p id="statOrders" class="text-2xl font-bold text-yellow-400">0</p>
-134	                </div>
-135	                <div class="stat-card bg-gray-800/40 rounded-xl p-4 border border-gray-700/30">
-136	                    <p class="text-xs text-gray-500 mb-1">Completed</p>
-137	                    <p id="statCompleted" class="text-2xl font-bold text-green-400">0</p>
-138	                </div>
-139	            </div>
-140	
-141	            <!-- Agent Roster -->
-142	            <h2 class="text-base font-semibold text-gray-300 mb-3 flex items-center gap-2"><span>🤖</span> Agent Roster</h2>
-143	            <div id="agentGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3 mb-8"></div>
-144	
-145	            <!-- Quick Order -->
-146	            <div class="bg-gradient-to-br from-blue-900/20 to-purple-900/20 rounded-xl p-5 border border-blue-800/20 mb-4">
-147	                <div class="flex items-center justify-between flex-wrap gap-3">
-148	                    <div>
-149	                        <h3 class="font-semibold text-white">Quick Order</h3>
-150	                        <p class="text-sm text-gray-400">Place a customer order — ANA will route it to the right agent.</p>
-151	                    </div>
-152	                    <button onclick="openOrderModal()" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-medium transition-colors flex items-center gap-2">
-153	                        <span>+</span> New Order
-154	                    </button>
-155	                </div>
-156	            </div>
-157	
-158	            <!-- Recent Activity -->
-159	            <div class="bg-gray-800/30 rounded-xl border border-gray-700/30 overflow-hidden">
-160	                <div class="px-4 py-3 border-b border-gray-700/30 flex items-center justify-between">
-161	                    <h3 class="text-sm font-semibold text-gray-300">Recent Activity</h3>
-162	                    <span id="activityCount" class="text-xs text-gray-500">0 events</span>
-163	                </div>
-164	                <div id="activityFeed" class="p-3 max-h-64 overflow-y-auto space-y-1">
-165	                    <div class="text-center text-gray-600 text-sm py-6">System ready. Waiting for activity...</div>
-166	                </div>
-167	            </div>
-168	        </div>
-169	
-170	        <!-- ====== TAB: SERVICES ====== -->
-171	        <div id="tab-services" class="tab-content hidden">
-172	            <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
-173	                <h2 class="text-base font-semibold text-gray-300">📦 Service Catalog</h2>
-174	                <div class="flex gap-2">
-175	                    <input id="serviceSearch" type="text" placeholder="Search services..." oninput="renderServices()"
-176	                        class="bg-gray-800/60 border border-gray-700/50 rounded-lg px-3 py-1.5 text-sm text-gray-300 w-48" />
-177	                    <select id="categoryFilter" onchange="renderServices()"
-178	                        class="bg-gray-800/60 border border-gray-700/50 rounded-lg px-3 py-1.5 text-sm text-gray-300">
-179	                        <option value="all">All Categories</option>
-180	                    </select>
-181	                </div>
-182	            </div>
-183	            <div id="servicesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
-184	        </div>
-185	
-186	        <!-- ====== TAB: ORDERS ====== -->
-187	        <div id="tab-orders" class="tab-content hidden">
-188	            <div class="flex items-center justify-between mb-4">
-189	                <h2 class="text-base font-semibold text-gray-300">📋 Orders</h2>
-190	                <button onclick="openOrderModal()" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm transition-colors">+ New Order</button>
-191	            </div>
-192	            <div id="ordersList" class="space-y-2">
-193	                <div class="text-center text-gray-600 text-sm py-12">No orders yet. Click "+ New Order" to create one.</div>
-194	            </div>
-195	        </div>
-196	
-197	        <!-- ====== TAB: ACTIVITY LOG ====== -->
-198	        <div id="tab-activity" class="tab-content hidden">
-199	            <div class="flex items-center justify-between mb-4">
-200	                <h2 class="text-base font-semibold text-gray-300">📜 Full Activity Log</h2>
-201	                <button onclick="clearLog()" class="text-xs px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-400 transition-colors">Clear</button>
-202	            </div>
-203	            <div id="fullLog" class="bg-gray-900/50 rounded-xl border border-gray-700/30 p-4 max-h-[60vh] overflow-y-auto font-mono text-xs space-y-1">
-204	                <div class="text-gray-600 text-center py-4">No activity yet.</div>
-205	            </div>
-206	        </div>
-207	    </div>
-208	
-209	    <!-- ====== FOOTER ====== -->
-210	    <footer class="border-t border-gray-800/60 mt-8 py-6 text-center text-xs text-gray-600">
-211	        ANICADE TECH &bull; Kabwe, Zambia &bull; +260 777 083 995 &bull; anicadetech@gmail.com
-212	        <br class="sm:hidden" />
-213	        <span class="sm:inline mx-2 hidden">&middot;</span>
-214	        &copy; 2026 ANICADE TECH &bull; Built with ❤️
-215	    </footer>
-216	
-217	    <!-- ====== ORDER MODAL ====== -->
-218	    <div id="orderModal" class="fixed inset-0 modal-overlay hidden z-50 flex items-center justify-center p-4">
-219	        <div class="modal-content bg-gray-900 rounded-2xl border border-gray-700/50 w-full max-w-lg max-h-[90vh] overflow-y-auto">
-220	            <div class="p-5 border-b border-gray-800 flex items-center justify-between">
-221	                <h3 class="font-semibold text-white">📦 New Customer Order</h3>
-222	                <button onclick="closeOrderModal()" class="text-gray-500 hover:text-white text-xl leading-none">&times;</button>
-223	            </div>
-224	            <div class="p-5 space-y-4">
-225	                <div>
-226	                    <label class="text-xs text-gray-400 block mb-1">Customer Name *</label>
-227	                    <input id="orderName" type="text" value="John Mwale"
-228	                        class="w-full bg-gray-800/60 border border-gray-700/50 rounded-lg px-3 py-2 text-sm text-gray-200" />
-229	                </div>
-230	                <div>
-231	                    <label class="text-xs text-gray-400 block mb-1">Contact *</label>
-232	                    <input id="orderContact" type="text" value="+260 777 000 111"
-233	                        class="w-full bg-gray-800/60 border border-gray-700/50 rounded-lg px-3 py-2 text-sm text-gray-200" />
-234	                </div>
-235	                <div>
-236	                    <label class="text-xs text-gray-400 block mb-1">Service *</label>
-237	                    <select id="orderService"
-238	                        class="w-full bg-gray-800/60 border border-gray-700/50 rounded-lg px-3 py-2 text-sm text-gray-200"></select>
-239	                </div>
-240	                <div>
-241	                    <label class="text-xs text-gray-400 block mb-1">Details</label>
-242	                    <textarea id="orderDetails" rows="3"
-243	                        class="w-full bg-gray-800/60 border border-gray-700/50 rounded-lg px-3 py-2 text-sm text-gray-200 resize-none"
-244	                    >Customer inquiry via website</textarea>
-245	                </div>
-246	                <button onclick="placeOrder()" class="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-medium transition-colors">
-247	                    🚀 Place Order
-248	                </button>
-249	            </div>
-250	        </div>
-251	    </div>
-252	
-253	    <!-- ====== ORDER DETAIL MODAL ====== -->
-254	    <div id="detailModal" class="fixed inset-0 modal-overlay hidden z-50 flex items-center justify-center p-4">
-255	        <div class="modal-content bg-gray-900 rounded-2xl border border-gray-700/50 w-full max-w-md">
-256	            <div class="p-5 border-b border-gray-800 flex items-center justify-between">
-257	                <h3 class="font-semibold text-white" id="detailTitle">Order Details</h3>
-258	                <button onclick="closeDetailModal()" class="text-gray-500 hover:text-white text-xl leading-none">&times;</button>
-259	            </div>
-260	            <div id="detailBody" class="p-5 space-y-3 text-sm"></div>
-261	        </div>
-262	    </div>
-263	
-264	    <!-- ======================================================================= -->
-265	    <!-- JAVASCRIPT -->
-266	    <!-- ======================================================================= -->
-267	    <script>
-268	    // ============================================================
-269	    // DATA
-270	    // ============================================================
-271	
-272	    const AGENTS = [
-273	        { role: 'ana',         name: 'ANA',     title: 'CEO / Orchestrator',  emoji: '👑', color: '#a78bfa', bg: 'from-purple-500/15 to-purple-600/5' },
-274	        { role: 'web_developer',  name: 'Wade',  title: 'Web Developer',       emoji: '🌐', color: '#60a5fa', bg: 'from-blue-500/15 to-blue-600/5' },
-275	        { role: 'marketing_specialist', name: 'Maya', title: 'Marketing',      emoji: '📈', color: '#f472b6', bg: 'from-pink-500/15 to-pink-600/5' },
-276	        { role: 'ads_manager', name: 'Adrian',   title: 'Ads Manager',         emoji: '📢', color: '#fb923c', bg: 'from-orange-500/15 to-orange-600/5' },
-277	        { role: 'ai_automation_engineer', name: 'AIDA', title: 'AI Automation', emoji: '🤖', color: '#22d3ee', bg: 'from-cyan-500/15 to-cyan-600/5' },
-278	        { role: 'designer',    name: 'Dora',     title: 'Designer',            emoji: '🎨', color: '#fb7185', bg: 'from-rose-500/15 to-rose-600/5' },
-279	        { role: 'digital_products_manager', name: 'Phoenix', title: 'Digital Products', emoji: '💎', color: '#34d399', bg: 'from-emerald-500/15 to-emerald-600/5' },
-280	        { role: 'social_media_growth', name: 'Sage', title: 'Social Media',    emoji: '📱', color: '#facc15', bg: 'from-yellow-500/15 to-yellow-600/5' },
-281	        { role: 'customer_support', name: 'Sophie', title: 'Customer Support', emoji: '💬', color: '#14b8a6', bg: 'from-teal-500/15 to-teal-600/5' },
-282	        { role: 'sales_agent', name: 'Sierra',   title: 'Sales Agent',         emoji: '💰', color: '#fbbf24', bg: 'from-amber-500/15 to-amber-600/5' },
-283	        { role: 'marketplace_manager', name: 'Mark', title: 'Marketplace',     emoji: '🏪', color: '#818cf8', bg: 'from-indigo-500/15 to-indigo-600/5' },
-284	    ];
-285	
-286	    const SERVICE_CATALOG = {
-287	        "Website & Digital Presence": [
-288	            { name: "Basic Website", desc: "Simple website for small businesses and startups", price: 2500, label: "K2,500" },
-289	            { name: "Standard Business Website", desc: "Multi-page professional website with CMS", price: 3500, label: "K3,500" },
-290	            { name: "E-commerce Store", desc: "Full online store with payment integration", price: 5500, label: "K5,500" },
-291	            { name: "Portfolio Website", desc: "Showcase your work professionally", price: 2250, label: "K2,250" },
-292	            { name: "Website Redesign", desc: "Modernize your existing website", price: 2000, label: "K2,000" },
-293	            { name: "Website Maintenance", desc: "Monthly updates, security, backups", price: 1500, label: "K1,500/mo" },
-294	            { name: "Domain + Hosting Setup", desc: "One-time setup and configuration", price: 300, label: "K300" },
-295	        ],
-296	        "Advertising & Promotion": [
-297	            { name: "24-hour Advertising Slot", desc: "Premium placement for 24 hours", price: 150, label: "K150" },
-298	            { name: "Ad Creative Design", desc: "Professional graphics and copy", price: 375, label: "K375" },
-299	            { name: "Ads Account Setup", desc: "Facebook/Google Ads configuration", price: 500, label: "K500" },
-300	            { name: "Landing Page for Ads", desc: "High-converting landing page", price: 800, label: "K800" },
-301	            { name: "Sales Funnel Setup", desc: "Complete funnel from ad to sale", price: 1500, label: "K1,500" },
-302	            { name: "Monthly Ads Management", desc: "Ongoing campaign optimization", price: 600, label: "K600/mo" },
-303	        ],
-304	        "Lifetime Premium Digital Products": [
-305	            { name: "Lifetime Premium App", desc: "Per app, lifetime access", price: 150, label: "K100–150" },
-306	            { name: "Private Premium App Library", desc: "Access to ALL premium apps", price: 200, label: "K200" },
-307	            { name: "Mod App Configuration", desc: "Custom mod setup", price: 250, label: "K250" },
-308	            { name: "Ad-Free App Optimization", desc: "Remove ads from your apps", price: 150, label: "K150" },
-309	            { name: "App Support & Updates", desc: "Monthly maintenance", price: 100, label: "K100/mo" },
-310	        ],
-311	        "Design & Branding": [
-312	            { name: "Logo Design", desc: "Professional logo with 3 concepts", price: 250, label: "K250" },
-313	            { name: "Full Brand Identity Kit", desc: "Logo, colors, fonts, business cards", price: 800, label: "K800" },
-314	            { name: "Digital Product Setup", desc: "Your product ready for market", price: 400, label: "K400" },
-315	            { name: "Image Design Pack", desc: "5 custom designs", price: 100, label: "K100" },
-316	            { name: "Social Media Graphics", desc: "5 social media posts", price: 250, label: "K250" },
-317	            { name: "Custom Visual Graphics", desc: "Bespoke graphics for any need", price: 500, label: "K500" },
-318	        ],
-319	        "AI & Automation Services": [
-320	            { name: "AI Chatbot for Business", desc: "24/7 customer support bot", price: 1150, label: "K1,150" },
-321	            { name: "Social Media Automation", desc: "Auto-post across platforms", price: 875, label: "K875" },
-322	            { name: "AI Content System Setup", desc: "Automated content generation", price: 750, label: "K750" },
-323	            { name: "Workflow Automation", desc: "Connect your apps automatically", price: 1000, label: "K1,000" },
-324	            { name: "Analytics & Reporting Dashboard", desc: "Real-time business insights", price: 875, label: "K875" },
-325	        ],
-326	        "Facebook Followers": [
-327	            { name: "50 Facebook Followers", desc: "Boost your page credibility", price: 25, label: "K25" },
-328	            { name: "100 Facebook Followers", desc: "Grow your page audience fast", price: 50, label: "K50" },
-329	            { name: "200 Facebook Followers", desc: "Double your follower base quickly", price: 100, label: "K100" },
-330	            { name: "500 Facebook Followers", desc: "Major growth — best value pack", price: 250, label: "K250" },
-331	        ],
-332	        "WhatsApp Channels": [
-333	            { name: "1K Channel Followers", desc: "Launch with 1,000 followers", price: 50, label: "K50" },
-334	            { name: "2K Channel Followers", desc: "Grow to 2,000", price: 100, label: "K100" },
-335	            { name: "4K Channel Followers", desc: "Establish authority with 4,000", price: 200, label: "K200" },
-336	            { name: "6K Channel Followers", desc: "Build a large audience", price: 300, label: "K300" },
-337	            { name: "10K Channel Followers", desc: "Premium growth — maximum impact", price: 500, label: "K500" },
-338	        ],
-339	        "WhatsApp Boost": [
-340	            { name: "100 WA Boost Followers", desc: "Kickstart your WhatsApp growth", price: 25, label: "K25" },
-341	            { name: "200 WA Boost Followers", desc: "Steady boost", price: 50, label: "K50" },
-342	            { name: "400 WA Boost Followers", desc: "Accelerate your presence", price: 75, label: "K75" },
-343	            { name: "600 WA Boost Followers", desc: "Strong momentum", price: 100, label: "K100" },
-344	            { name: "1000 WA Boost Followers", desc: "Serious growth package", price: 175, label: "K175" },
-345	            { name: "1500 WA Boost Followers", desc: "Maximum boost — best value", price: 200, label: "K200" },
-346	        ],
-347	        "Agent & Income System": [
-348	            { name: "ANICADE Agent Program", desc: "Earn 15% commission on every sale", price: 0, label: "Free" },
-349	        ],
-350	        "Bundle Packages": [
-351	            { name: "Starter Web + Ads", desc: "Basic Website + 24hr Advertising — Save K350", price: 1250, label: "K1,250" },
-352	            { name: "Creator Starter Pack", desc: "Image Design (5) + Logo + Premium App — Save K275", price: 600, label: "K600" },
-353	        ],
-354	    };
-355	
-356	    // Flatten for search
-357	    const ALL_SERVICES = [];
-358	    for (const [cat, items] of Object.entries(SERVICE_CATALOG)) {
-359	        items.forEach(s => ALL_SERVICES.push({ ...s, category: cat }));
-360	    }
-361	
-362	    // Service routing: which agent handles which category
-363	    const SERVICE_ROUTING = {
-364	        "Website & Digital Presence": "web_developer",
-365	        "Advertising & Promotion": "ads_manager",
-366	        "Lifetime Premium Digital Products": "digital_products_manager",
-367	        "Design & Branding": "designer",
-368	        "AI & Automation Services": "ai_automation_engineer",
-369	        "Facebook Followers": "social_media_growth",
-370	        "WhatsApp Channels": "social_media_growth",
-371	        "WhatsApp Boost": "social_media_growth",
-372	        "Agent & Income System": "sales_agent",
-373	        "Bundle Packages": "web_developer",
-374	    };
-375	
-376	    const AGENT_COLORS = {
-377	        ana: 'purple', web_developer: 'blue', marketing_specialist: 'pink',
-378	        ads_manager: 'orange', ai_automation_engineer: 'cyan', designer: 'rose',
-379	        digital_products_manager: 'emerald', social_media_growth: 'yellow',
-380	        customer_support: 'teal', sales_agent: 'amber', marketplace_manager: 'indigo',
-381	    };
-382	
-383	    // ============================================================
-384	    // STATE
-385	    // ============================================================
-386	
-387	    const state = {
-388	        orders: [],
-389	        orderIdCounter: 0,
-390	        agentStatus: {},
-391	        activityLog: [],
-392	        fullLog: [],
-393	        orderTimers: {},
-394	    };
-395	
-396	    // Init agent status
-397	    AGENTS.forEach(a => {
-398	        state.agentStatus[a.role] = { status: 'online', task: null, busy: false, done: 0 };
-399	    });
-400	
-401	    // ============================================================
-402	    // AGENT SIMULATION
-403	    // ============================================================
-404	
-405	    function getAgent(role) {
-406	        return AGENTS.find(a => a.role === role);
-407	    }
-408	
-409	    function markBusy(role) {
-410	        state.agentStatus[role].busy = true;
-411	        updateAgentCards();
-412	    }
-413	
-414	    function markIdle(role) {
-415	        state.agentStatus[role].busy = false;
-416	        updateAgentCards();
-417	    }
-418	
-419	    function incrementDone(role) {
-420	        state.agentStatus[role].done++;
-421	        updateAgentCards();
-422	        updateStats();
-423	    }
-424	
-425	    function simulateAgentProcessing(agentRole, orderId, serviceName, delay = 2000) {
-426	        const agent = getAgent(agentRole);
-427	        markBusy(agentRole);
-428	
-429	        // System: ANA routes
-430	        addActivity('ana', `👑 ANA → **${agent.name}**: New task — "${serviceName}"`);
-431	        addLog('ana', `[ROUTE] ANA assigned "${serviceName}" to ${agent.name} (${agentRole})`);
-432	
-433	        setTimeout(() => {
-434	            addActivity(agentRole, `${agent.emoji} **${agent.name}**: Processing "${serviceName}"...`);
-435	            addLog(agentRole, `[WORK] ${agent.name} started work on "${serviceName}"`);
-436	
-437	            // Simulate some work
-438	            setTimeout(() => {
-439	                // Sometimes hand off to another agent for multi-department services
-440	                const handoffs = {
-441	                    'ai_automation_engineer': Math.random() > 0.6 ? 'designer' : null,
-442	                    'web_developer': Math.random() > 0.7 ? 'designer' : null,
-443	                    'ads_manager': Math.random() > 0.6 ? 'designer' : null,
-444	                };
-445	
-446	                const handoffTo = handoffs[agentRole];
-447	                if (handoffTo && Math.random() > 0.3) {
-448	                    const targetAgent = getAgent(handoffTo);
-449	                    addActivity('ana', `👑 ANA: Handoff **${agent.name}** → **${targetAgent.name}** (${serviceName})`);
-450	                    addLog('system', `[HANDOFF] ${agent.name} → ${targetAgent.name} for "${serviceName}"`);
-451	
-452	                    markIdle(agentRole);
-453	                    markBusy(handoffTo);
-454	
-455	                    setTimeout(() => {
-456	                        addActivity(handoffTo, `${targetAgent.emoji} **${targetAgent.name}**: Completed "${serviceName}" after handoff ✅`);
-457	                        addLog(handoffTo, `[DONE] ${targetAgent.name} completed "${serviceName}" (handoff from ${agent.name})`);
-458	                        markIdle(handoffTo);
-459	                        incrementDone(handoffTo);
-460	                        updateOrderStatus(orderId, 'completed', handoffTo);
-461	                        addLog('system', `[SYSTEM] Order #${orderId} completed by ${targetAgent.name}`);
-462	                        showToast(`✅ Order #${orderId} completed by ${targetAgent.name}`, 'success');
-463	                        updateStats();
-464	                    }, 1500 + Math.random() * 1500);
-465	                } else {
-466	                    addActivity(agentRole, `${agent.emoji} **${agent.name}**: Completed "${serviceName}" ✅`);
-467	                    addLog(agentRole, `[DONE] ${agent.name} completed "${serviceName}"`);
-468	                    markIdle(agentRole);
-469	                    incrementDone(agentRole);
-470	                    updateOrderStatus(orderId, 'completed', agentRole);
-471	                    addLog('system', `[SYSTEM] Order #${orderId} completed by ${agent.name}`);
-472	                    showToast(`✅ Order #${orderId} completed by ${agent.name}`, 'success');
-473	                    updateStats();
-474	                }
-475	            }, 2000 + Math.random() * 3000);
-476	        }, 1000 + Math.random() * 500);
-477	    }
-478	
-479	    // ============================================================
-480	    // ORDERS
-481	    // ============================================================
-482	
-483	    function placeOrder() {
-484	        const name = document.getElementById('orderName').value.trim() || 'Anonymous';
-485	        const contact = document.getElementById('orderContact').value.trim() || 'N/A';
-486	        const serviceSel = document.getElementById('orderService');
-487	        const serviceVal = serviceSel.value;
-488	        const details = document.getElementById('orderDetails').value.trim() || 'No details';
-489	
-490	        if (!serviceVal) { showToast('Please select a service', 'error'); return; }
-491	
-492	        const service = ALL_SERVICES.find(s => s.name === serviceVal);
-493	        if (!service) { showToast('Service not found', 'error'); return; }
-494	
-495	        closeOrderModal();
-496	
-497	        const orderId = ++state.orderIdCounter;
-498	        const agentRole = SERVICE_ROUTING[service.category] || 'customer_support';
-499	        const agent = getAgent(agentRole);
-500	
-501	        const order = {
-502	            id: orderId,
-503	            customer: name,
-504	            contact,
-505	            service: service.name,
-506	            category: service.category,
-507	            price: service.label,
-508	            details,
-509	            assignedTo: agentRole,
-510	            assignedName: agent ? agent.name : 'Support',
-511	            status: 'processing',
-512	            createdAt: new Date().toLocaleString(),
-513	            completedAt: null,
-514	            handoffs: [],
-515	            notes: [],
-516	        };
-517	
-518	        state.orders.unshift(order);
-519	        updateStats();
-520	        renderOrders();
-521	        renderActivityFeed();
-522	
-523	        addActivity('system', `📦 **New Order #${orderId}**: ${name} — ${service.name} (${service.label})`);
-524	        addLog('order', `[ORDER] #${orderId} | ${name} | ${service.name} | ${service.label} | → ${agent.name}`);
-525	
-526	        // ANA routes
-527	        setTimeout(() => {
-528	            addActivity('ana', `👑 ANA: Routing order #${orderId} to **${agent.name}** (${service.category})`);
-529	            addLog('ana', `[ROUTE] ANA assigned order #${orderId} to ${agent.name}`);
-530	
-531	            simulateAgentProcessing(agentRole, orderId, service.name);
-532	        }, 500);
-533	
-534	        showToast(`📦 Order #${orderId} placed — routed to ${agent.name}`, 'info');
-535	        // Switch to orders tab
-536	        switchTab('orders');
-537	    }
-538	
-539	    function updateOrderStatus(id, status, agent) {
-540	        const order = state.orders.find(o => o.id === id);
-541	        if (!order) return;
-542	        order.status = status;
-543	        order.completedAt = new Date().toLocaleString();
-544	        renderOrders();
-545	    }
-546	
-547	    // ============================================================
-548	    // ACTIVITY / LOG
-549	    // ============================================================
-550	
-551	    function addActivity(type, msg) {
-552	        const entry = { type, msg, time: new Date().toLocaleTimeString() };
-553	        state.activityLog.unshift(entry);
-554	        if (state.activityLog.length > 100) state.activityLog.pop();
-555	        renderActivityFeed();
-556	        // Also to full log
-557	        addLog(type, msg);
-558	    }
-559	
-560	    function addLog(type, msg) {
-561	        const entry = { type, msg, time: new Date().toLocaleTimeString() };
-562	        state.fullLog.unshift(entry);
-563	        if (state.fullLog.length > 500) state.fullLog.pop();
-564	        renderFullLog();
-565	    }
-566	
-567	    // ============================================================
-568	    // RENDER FUNCTIONS
-569	    // ============================================================
-570	
-571	    function renderAgentCards() {
-572	        const grid = document.getElementById('agentGrid');
-573	        grid.innerHTML = AGENTS.map(a => {
-574	            const st = state.agentStatus[a.role] || {};
-575	            const dotColor = st.busy ? 'bg-yellow-400' : 'bg-green-400';
-576	            const dotAnim = st.busy ? '' : 'pulse-dot';
-577	            const statusText = st.busy ? 'Busy' : 'Online';
-578	            const statusColor = st.busy ? 'text-yellow-400' : 'text-green-400';
-579	
-580	            return `
-581	                <div class="agent-card bg-gradient-to-br ${a.bg} rounded-xl p-3 border border-gray-700/40 ${st.busy ? 'busy' : ''}">
-582	                    <div class="flex items-center gap-2.5">
-583	                        <span class="text-2xl">${a.emoji}</span>
-584	                        <div class="min-w-0">
-585	                            <p class="font-semibold text-sm text-white truncate">${a.name}</p>
-586	                            <p class="text-xs text-gray-400 truncate">${a.title}</p>
-587	                        </div>
-588	                    </div>
-589	                    <div class="flex items-center justify-between mt-2">
-590	                        <span class="flex items-center gap-1.5">
-591	                            <span class="w-1.5 h-1.5 rounded-full ${dotColor} ${dotAnim}"></span>
-592	                            <span class="text-xs ${statusColor}">${statusText}</span>
-593	                        </span>
-594	                        <span class="text-xs text-gray-500">${st.done || 0} done</span>
-595	                    </div>
-596	                </div>
-597	            `;
-598	        }).join('');
-599	    }
-600	
-601	    function updateAgentCards() { renderAgentCards(); }
-602	
-603	    function renderServices() {
-604	        const grid = document.getElementById('servicesGrid');
-605	        const search = document.getElementById('serviceSearch').value.toLowerCase();
-606	        const catFilter = document.getElementById('categoryFilter').value;
-607	
-608	        let services = ALL_SERVICES;
-609	        if (catFilter !== 'all') services = services.filter(s => s.category === catFilter);
-610	        if (search) services = services.filter(s =>
-611	            s.name.toLowerCase().includes(search) ||
-612	            s.desc.toLowerCase().includes(search) ||
-613	            s.category.toLowerCase().includes(search)
-614	        );
-615	
-616	        if (services.length === 0) {
-617	            grid.innerHTML = '<div class="col-span-full text-center text-gray-600 py-8">No services found.</div>';
-618	            return;
-619	        }
-620	
-621	        grid.innerHTML = services.map(s => {
-622	            const agentRole = SERVICE_ROUTING[s.category] || 'support';
-623	            const agent = getAgent(agentRole);
-624	            return `
-625	                <div class="service-btn bg-gray-800/40 rounded-xl p-4 border border-gray-700/30">
-626	                    <div class="flex items-start justify-between gap-2">
-627	                        <div class="min-w-0">
-628	                            <p class="font-medium text-sm text-white">${s.name}</p>
-629	                            <p class="text-xs text-gray-400 mt-0.5 line-clamp-2">${s.desc}</p>
-630	                        </div>
-631	                        <span class="text-sm font-bold text-green-400 shrink-0">${s.label}</span>
-632	                    </div>
-633	                    <div class="flex items-center gap-2 mt-2">
-634	                        <span class="text-xs text-gray-500">${s.category}</span>
-635	                        <span class="text-xs text-gray-600">&middot;</span>
-636	                        <span class="text-xs text-gray-500">→ ${agent ? agent.name : 'Support'}</span>
-637	                    </div>
-638	                    <button onclick="quickOrder('${s.name}')"
-639	                        class="mt-2 text-xs px-3 py-1 rounded-lg bg-blue-600/20 text-blue-400 hover:bg-blue-600/30 transition-colors w-full">
-640	                        Order Now
-641	                    </button>
-642	                </div>
-643	            `;
-644	        }).join('');
-645	    }
-646	
-647	    function renderOrders() {
-648	        const container = document.getElementById('ordersList');
-649	        if (state.orders.length === 0) {
-650	            container.innerHTML = '<div class="text-center text-gray-600 text-sm py-12">No orders yet. Click "+ New Order" to create one.</div>';
-651	            return;
-652	        }
-653	
-654	        container.innerHTML = state.orders.map(o => {
-655	            const statusColor = o.status === 'completed' ? 'badge-done' : o.status === 'processing' ? 'badge-active' : 'badge-pending';
-656	            const statusLabel = o.status === 'completed' ? '✅ Completed' : o.status === 'processing' ? '⏳ Processing' : '📋 Pending';
-657	            return `
-658	                <div class="bg-gray-800/40 rounded-xl p-4 border border-gray-700/30 flex items-center justify-between flex-wrap gap-3 cursor-pointer hover:bg-gray-800/60 transition-colors"
-659	                     onclick="showOrderDetail(${o.id})">
-660	                    <div class="min-w-0 flex-1">
-661	                        <p class="text-sm font-medium text-white">#${o.id} — ${o.service}</p>
-662	                        <p class="text-xs text-gray-400 mt-0.5">${o.customer} &bull; ${o.assignedName}</p>
-663	                    </div>
-664	                    <div class="flex items-center gap-3">
-665	                        <span class="text-xs text-gray-500">${o.price}</span>
-666	                        <span class="badge ${statusColor}">${statusLabel}</span>
-667	                    </div>
-668	                </div>
-669	            `;
-670	        }).join('');
-671	    }
-672	
-673	    function renderActivityFeed() {
-674	        const feed = document.getElementById('activityFeed');
-675	        const count = document.getElementById('activityCount');
-676	        const items = state.activityLog.slice(0, 20);
-677	        count.textContent = `${state.activityLog.length} events`;
-678	
-679	        if (items.length === 0) {
-680	            feed.innerHTML = '<div class="text-center text-gray-600 text-sm py-6">System ready. Waiting for activity...</div>';
-681	            return;
-682	        }
-683	
-684	        feed.innerHTML = items.map(e => {
-685	            const cls = e.type === 'system' || e.type === 'order' ? e.type : e.type;
-686	            return `<div class="log-entry ${cls} text-xs py-1.5">
-687	                        <span class="text-gray-600 mr-2">${e.time}</span>
-688	                        <span>${e.msg}</span>
-689	                    </div>`;
-690	        }).join('');
-691	    }
-692	
-693	    function renderFullLog() {
-694	        const log = document.getElementById('fullLog');
-695	        const items = state.fullLog.slice(0, 200);
-696	        if (items.length === 0) {
-697	            log.innerHTML = '<div class="text-gray-600 text-center py-4">No activity yet.</div>';
-698	            return;
-699	        }
-700	        log.innerHTML = items.map(e => {
-701	            const cls = e.type === 'system' || e.type === 'order' ? e.type : e.type;
-702	            return `<div class="log-entry ${cls} py-1">
-703	                        <span class="text-gray-600 mr-2">${e.time}</span>
-704	                        <span>${e.msg}</span>
-705	                    </div>`;
-706	        }).join('');
-707	    }
-708	
-709	    function updateStats() {
-710	        const total = state.orders.length;
-711	        const done = state.orders.filter(o => o.status === 'completed').length;
-712	        document.getElementById('statOrders').textContent = total;
-713	        document.getElementById('statCompleted').textContent = done;
-714	    }
-715	
-716	    // ============================================================
-717	    // MODALS
-718	    // ============================================================
-719	
-720	    function openOrderModal() {
-721	        populateServiceSelect();
-722	        document.getElementById('orderModal').classList.remove('hidden');
-723	        document.getElementById('orderModal').classList.add('flex');
-724	    }
-725	
-726	    function closeOrderModal() {
-727	        document.getElementById('orderModal').classList.add('hidden');
-728	        document.getElementById('orderModal').classList.remove('flex');
-729	    }
-730	
-731	    function populateServiceSelect() {
-732	        const sel = document.getElementById('orderService');
-733	        sel.innerHTML = ALL_SERVICES.map(s =>
-734	            `<option value="${s.name}">${s.name} — ${s.label} (${s.category})</option>`
-735	        ).join('');
-736	    }
-737	
-738	    function showOrderDetail(id) {
-739	        const order = state.orders.find(o => o.id === id);
-740	        if (!order) return;
-741	        document.getElementById('detailTitle').textContent = `Order #${order.id}`;
-742	        document.getElementById('detailBody').innerHTML = `
-743	            <div class="grid grid-cols-2 gap-3">
-744	                <div><span class="text-gray-500 text-xs">Customer</span><p class="text-sm">${order.customer}</p></div>
-745	                <div><span class="text-gray-500 text-xs">Contact</span><p class="text-sm">${order.contact}</p></div>
-746	                <div><span class="text-gray-500 text-xs">Service</span><p class="text-sm">${order.service}</p></div>
-747	                <div><span class="text-gray-500 text-xs">Price</span><p class="text-sm text-green-400">${order.price}</p></div>
-748	                <div><span class="text-gray-500 text-xs">Assigned To</span><p class="text-sm">${order.assignedName}</p></div>
-749	                <div><span class="text-gray-500 text-xs">Status</span><p class="text-sm">${order.status === 'completed' ? '✅ Completed' : '⏳ Processing'}</p></div>
-750	            </div>
-751	            <div><span class="text-gray-500 text-xs">Details</span><p class="text-sm text-gray-300">${order.details}</p></div>
-752	            <div><span class="text-gray-500 text-xs">Created</span><p class="text-sm">${order.createdAt}</p></div>
-753	            ${order.completedAt ? `<div><span class="text-gray-500 text-xs">Completed</span><p class="text-sm">${order.completedAt}</p></div>` : ''}
-754	        `;
-755	        document.getElementById('detailModal').classList.remove('hidden');
-756	        document.getElementById('detailModal').classList.add('flex');
-757	    }
-758	
-759	    function closeDetailModal() {
-760	        document.getElementById('detailModal').classList.add('hidden');
-761	        document.getElementById('detailModal').classList.remove('flex');
-762	    }
-763	
-764	    function quickOrder(serviceName) {
-765	        const svc = ALL_SERVICES.find(s => s.name === serviceName);
-766	        if (!svc) return;
-767	        const sel = document.getElementById('orderService');
-768	        // Find the option
-769	        for (const opt of sel.options) {
-770	            if (opt.value === serviceName) { sel.value = serviceName; break; }
-771	        }
-772	        openOrderModal();
-773	    }
-774	
-775	    // ============================================================
-776	    // TABS
-777	    // ============================================================
-778	
-779	    function switchTab(name) {
-780	        document.querySelectorAll('.tab').forEach(t => {
-781	            t.classList.toggle('active', t.dataset.tab === name);
-782	            t.classList.toggle('text-gray-500', t.dataset.tab !== name);
-783	        });
-784	        document.querySelectorAll('.tab-content').forEach(c => {
-785	            c.classList.toggle('hidden', c.id !== `tab-${name}`);
-786	        });
-787	    }
-788	
-789	    document.querySelectorAll('.tab').forEach(tab => {
-790	        tab.addEventListener('click', () => switchTab(tab.dataset.tab));
-791	    });
-792	
-793	    // ============================================================
-794	    // TOASTS
-795	    // ============================================================
-796	
-797	    function showToast(msg, type = 'info') {
-798	        const container = document.getElementById('toastContainer');
-799	        const colors = {
-800	            info: 'bg-blue-600/90 border-blue-500/50',
-801	            success: 'bg-green-600/90 border-green-500/50',
-802	            error: 'bg-red-600/90 border-red-500/50',
-803	        };
-804	        const el = document.createElement('div');
-805	        el.className = `toast ${colors[type] || colors.info} border rounded-lg px-4 py-2.5 text-sm text-white flex items-center gap-2 shadow-lg`;
-806	        el.innerHTML = `<span>${msg}</span>`;
-807	        container.appendChild(el);
-808	        setTimeout(() => {
-809	            el.classList.add('dismiss');
-810	            setTimeout(() => el.remove(), 400);
-811	        }, 3000);
-812	    }
-813	
-814	    // ============================================================
-815	    // RESET
-816	    // ============================================================
-817	
-818	    function resetSystem() {
-819	        if (!confirm('Reset the entire system? All orders and activity will be cleared.')) return;
-820	
-821	        state.orders = [];
-822	        state.orderIdCounter = 0;
-823	        state.activityLog = [];
-824	        state.fullLog = [];
-825	
-826	        AGENTS.forEach(a => {
-827	            state.agentStatus[a.role] = { status: 'online', task: null, busy: false, done: 0 };
-828	        });
-829	
-830	        renderAgentCards();
-831	        renderOrders();
-832	        renderActivityFeed();
-833	        renderFullLog();
-834	        updateStats();
-835	        addLog('system', '[SYSTEM] System reset');
-836	        showToast('🔄 System reset complete', 'info');
-837	    }
-838	
-839	    function clearLog() {
-840	        state.fullLog = [];
-841	        renderFullLog();
-842	    }
-843	
-844	    // ============================================================
-845	    // CATEGORY FILTER INIT
-846	    // ============================================================
-847	
-848	    function initCategoryFilter() {
-849	        const sel = document.getElementById('categoryFilter');
-850	        Object.keys(SERVICE_CATALOG).forEach(cat => {
-851	            const opt = document.createElement('option');
-852	            opt.value = cat;
-853	            opt.textContent = cat;
-854	            sel.appendChild(opt);
-855	        });
-856	    }
-857	
-858	    // ============================================================
-859	    // AUTO-DEMO: Simulate a welcome order
-860	    // ============================================================
-861	
-862	    function autoDemo() {
-863	        setTimeout(() => {
-864	            addLog('system', '[SYSTEM] 🚀 ANICADE TECH Multi-Agent System initialized');
-865	            addLog('system', `[SYSTEM] ${AGENTS.length} agents online — ANA is orchestrating`);
-866	            addLog('ana', `[READY] ANA (CEO) online — listening for requests`);
-867	            AGENTS.slice(1).forEach(a => {
-868	                addLog(a.role, `[READY] ${a.name} (${a.title}) ready`);
-869	            });
-870	            addActivity('system', `🚀 **${AGENTS.length} agents online** — ANA is orchestrating`);
-871	
-872	            // Simulate a demo order after a few seconds
-873	            setTimeout(() => {
-874	                const demoService = ALL_SERVICES.find(s => s.name === "Basic Website") || ALL_SERVICES[0];
-875	                const demoAgent = getAgent(SERVICE_ROUTING[demoService.category] || 'web_developer');
-876	                const demoId = ++state.orderIdCounter;
-877	
-878	                const order = {
-879	                    id: demoId,
-880	                    customer: 'Demo Client',
-881	                    contact: '+260 777 000 000',
-882	                    service: demoService.name,
-883	                    category: demoService.category,
-884	                    price: demoService.label,
-885	                    details: 'Demo order — welcome to ANICADE TECH!',
-886	                    assignedTo: demoAgent.role,
-887	                    assignedName: demoAgent.name,
-888	                    status: 'processing',
-889	                    createdAt: new Date().toLocaleString(),
-890	                    completedAt: null,
-891	                    handoffs: [],
-892	                    notes: [],
-893	                };
-894	                state.orders.unshift(order);
-895	                updateStats();
-896	                renderOrders();
-897	
-898	                addLog('order', `[ORDER] #${demoId} | Demo Client | ${demoService.name} | ${demoService.label} | → ${demoAgent.name}`);
-899	                addActivity('system', `📦 **Demo Order #${demoId}**: Demo Client — ${demoService.name}`);
-900	
-901	                setTimeout(() => {
-902	                    addActivity('ana', `👑 ANA → **${demoAgent.name}**: "${demoService.name}"`);
-903	                    addLog('ana', `[ROUTE] ANA assigned demo to ${demoAgent.name}`);
-904	                    simulateAgentProcessing(demoAgent.role, demoId, demoService.name);
-905	                }, 1500);
-906	
-907	            }, 2000);
-908	        }, 300);
-909	    }
-910	
-911	    // ============================================================
-912	    // CLOSE MODALS ON OVERLAY CLICK
-913	    // ============================================================
-914	
-915	    document.getElementById('orderModal').addEventListener('click', function(e) {
-916	        if (e.target === this) closeOrderModal();
-917	    });
-918	    document.getElementById('detailModal').addEventListener('click', function(e) {
-919	        if (e.target === this) closeDetailModal();
-920	    });
-921	
-922	    // ============================================================
-923	    // INIT
-924	    // ============================================================
-925	
-926	    initCategoryFilter();
-927	    renderAgentCards();
-928	    renderServices();
-929	    renderOrders();
-930	    renderActivityFeed();
-931	    renderFullLog();
-932	    updateStats();
-933	    document.getElementById('statServices').textContent = ALL_SERVICES.length;
-934	
-935	    // Start demo
-936	    autoDemo();
-937	
-938	    console.log(`🏢 ANICADE TECH Multi-Agent System`);
-939	    console.log(`🤖 ${AGENTS.length} agents registered`);
-940	    console.log(`📦 ${ALL_SERVICES.length} services available`);
-941	    console.log(`👑 ANA is the CEO orchestrator`);
-942	    </script>
-943	</body>
-944	</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ANICADE TECH — Multi-Agent System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', system-ui, sans-serif; background: #0b1120; color: #e2e8f0; min-height: 100vh; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+
+        @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+        @keyframes fade-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slide-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes glow { 0%, 100% { box-shadow: 0 0 5px rgba(59, 130, 246, 0.3); } 50% { box-shadow: 0 0 20px rgba(59, 130, 246, 0.6); } }
+        @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes notification-in { from { opacity: 0; transform: translateX(100px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes notification-out { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(100px); } }
+
+        .animate-fade { animation: fade-in 0.4s ease forwards; }
+        .animate-slide { animation: slide-up 0.5s ease forwards; }
+        .pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
+        .glow-border { animation: glow 3s ease-in-out infinite; }
+        .spin-slow { animation: spin-slow 3s linear infinite; }
+
+        .agent-card { transition: all 0.25s ease; cursor: default; }
+        .agent-card:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3); }
+        .agent-card.busy { border-color: #f59e0b; }
+        .agent-card.offline { opacity: 0.5; }
+
+        .service-btn { transition: all 0.2s ease; cursor: pointer; }
+        .service-btn:hover { border-color: #3b82f6; transform: translateY(-1px); }
+        .service-btn.selected { border-color: #3b82f6; background: rgba(59, 130, 246, 0.1); }
+
+        .tab { transition: all 0.2s ease; cursor: pointer; }
+        .tab:hover { color: #93c5fd; }
+        .tab.active { color: #60a5fa; border-bottom-color: #3b82f6; }
+
+        .toast { animation: notification-in 0.4s ease forwards; }
+        .toast.dismiss { animation: notification-out 0.4s ease forwards; }
+
+        .log-entry { animation: fade-in 0.3s ease forwards; border-left: 3px solid transparent; padding-left: 12px; }
+        .log-entry.ana { border-left-color: #a78bfa; }
+        .log-entry.web { border-left-color: #60a5fa; }
+        .log-entry.marketing { border-left-color: #f472b6; }
+        .log-entry.ads { border-left-color: #fb923c; }
+        .log-entry.ai { border-left-color: #22d3ee; }
+        .log-entry.design { border-left-color: #fb7185; }
+        .log-entry.products { border-left-color: #34d399; }
+        .log-entry.social { border-left-color: #facc15; }
+        .log-entry.support { border-left-color: #14b8a6; }
+        .log-entry.sales { border-left-color: #fbbf24; }
+        .log-entry.marketplace { border-left-color: #818cf8; }
+        .log-entry.system { border-left-color: #64748b; }
+        .log-entry.order { border-left-color: #f97316; }
+
+        .modal-overlay { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(4px); }
+        .modal-content { animation: slide-up 0.3s ease forwards; }
+
+        .badge { font-size: 10px; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+        .badge-pending { background: rgba(234, 179, 8, 0.15); color: #eab308; }
+        .badge-active { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+        .badge-done { background: rgba(34, 197, 94, 0.15); color: #22c55e; }
+
+        .stat-card { transition: all 0.2s; }
+        .stat-card:hover { transform: translateY(-2px); }
+
+        input, select, textarea { outline: none; transition: border-color 0.2s; }
+        input:focus, select:focus, textarea:focus { border-color: #3b82f6 !important; }
+
+        @media (max-width: 768px) {
+            .mobile-hidden { display: none; }
+            .mobile-full { grid-column: 1 / -1; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ====== TOAST CONTAINER ====== -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+    <!-- ====== TOP HEADER ====== -->
+    <header class="border-b border-gray-800/60 bg-gray-900/50 backdrop-blur-sm sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between flex-wrap gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm">AT</div>
+                <div>
+                    <h1 class="text-lg font-bold text-white tracking-tight">ANICADE TECH</h1>
+                    <p class="text-xs text-gray-500">Multi-Agent Orchestration System</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-4 flex-wrap">
+                <span id="statusBadge" class="flex items-center gap-2 text-xs px-3 py-1.5 rounded-full bg-green-900/20 text-green-400 border border-green-800/30">
+                    <span class="w-2 h-2 bg-green-400 rounded-full pulse-dot"></span> System Online
+                </span>
+                <span class="text-xs text-gray-500">v1.0</span>
+                <button onclick="resetSystem()" class="text-xs px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-400 transition-colors">Reset</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ====== MAIN LAYOUT ====== -->
+    <div class="max-w-7xl mx-auto px-4 py-6">
+
+        <!-- TABS -->
+        <div class="flex gap-6 border-b border-gray-800 mb-6 overflow-x-auto">
+            <button class="tab active pb-3 text-sm font-medium border-b-2 border-transparent" data-tab="dashboard">Dashboard</button>
+            <button class="tab pb-3 text-sm font-medium border-b-2 border-transparent text-gray-500" data-tab="services">Services</button>
+            <button class="tab pb-3 text-sm font-medium border-b-2 border-transparent text-gray-500" data-tab="orders">Orders</button>
+            <button class="tab pb-3 text-sm font-medium border-b-2 border-transparent text-gray-500" data-tab="activity">Activity Log</button>
+        </div>
+
+        <!-- ====== TAB: DASHBOARD ====== -->
+        <div id="tab-dashboard" class="tab-content">
+
+            <!-- Stats Row -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+                <div class="stat-card bg-gray-800/40 rounded-xl p-4 border border-gray-700/30">
+                    <p class="text-xs text-gray-500 mb-1">Agents Online</p>
+                    <p id="statAgents" class="text-2xl font-bold text-blue-400">11</p>
+                </div>
+                <div class="stat-card bg-gray-800/40 rounded-xl p-4 border border-gray-700/30">
+                    <p class="text-xs text-gray-500 mb-1">Services</p>
+                    <p id="statServices" class="text-2xl font-bold text-purple-400">46</p>
+                </div>
+                <div class="stat-card bg-gray-800/40 rounded-xl p-4 border border-gray-700/30">
+                    <p class="text-xs text-gray-500 mb-1">Orders</p>
+                    <p id="statOrders" class="text-2xl font-bold text-yellow-400">0</p>
+                </div>
+                <div class="stat-card bg-gray-800/40 rounded-xl p-4 border border-gray-700/30">
+                    <p class="text-xs text-gray-500 mb-1">Completed</p>
+                    <p id="statCompleted" class="text-2xl font-bold text-green-400">0</p>
+                </div>
+            </div>
+
+            <!-- Agent Roster -->
+            <h2 class="text-base font-semibold text-gray-300 mb-3 flex items-center gap-2"><span>🤖</span> Agent Roster</h2>
+            <div id="agentGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3 mb-8"></div>
+
+            <!-- Quick Order -->
+            <div class="bg-gradient-to-br from-blue-900/20 to-purple-900/20 rounded-xl p-5 border border-blue-800/20 mb-4">
+                <div class="flex items-center justify-between flex-wrap gap-3">
+                    <div>
+                        <h3 class="font-semibold text-white">Quick Order</h3>
+                        <p class="text-sm text-gray-400">Place a customer order — ANA will route it to the right agent.</p>
+                    </div>
+                    <button onclick="openOrderModal()" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-medium transition-colors flex items-center gap-2">
+                        <span>+</span> New Order
+                    </button>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="bg-gray-800/30 rounded-xl border border-gray-700/30 overflow-hidden">
+                <div class="px-4 py-3 border-b border-gray-700/30 flex items-center justify-between">
+                    <h3 class="text-sm font-semibold text-gray-300">Recent Activity</h3>
+                    <span id="activityCount" class="text-xs text-gray-500">0 events</span>
+                </div>
+                <div id="activityFeed" class="p-3 max-h-64 overflow-y-auto space-y-1">
+                    <div class="text-center text-gray-600 text-sm py-6">System ready. Waiting for activity...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ====== TAB: SERVICES ====== -->
+        <div id="tab-services" class="tab-content hidden">
+            <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
+                <h2 class="text-base font-semibold text-gray-300">📦 Service Catalog</h2>
+                <div class="flex gap-2">
+                    <input id="serviceSearch" type="text" placeholder="Search services..." oninput="renderServices()"
+                        class="bg-gray-800/60 border border-gray-700/50 rounded-lg px-3 py-1.5 text-sm text-gray-300 w-48" />
+                    <select id="categoryFilter" onchange="renderServices()"
+                        class="bg-gray-800/60 border border-gray-700/50 rounded-lg px-3 py-1.5 text-sm text-gray-300">
+                        <option value="all">All Categories</option>
+                    </select>
+                </div>
+            </div>
+            <div id="servicesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+
+        <!-- ====== TAB: ORDERS ====== -->
+        <div id="tab-orders" class="tab-content hidden">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-base font-semibold text-gray-300">📋 Orders</h2>
+                <button onclick="openOrderModal()" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm transition-colors">+ New Order</button>
+            </div>
+            <div id="ordersList" class="space-y-2">
+                <div class="text-center text-gray-600 text-sm py-12">No orders yet. Click "+ New Order" to create one.</div>
+            </div>
+        </div>
+
+        <!-- ====== TAB: ACTIVITY LOG ====== -->
+        <div id="tab-activity" class="tab-content hidden">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-base font-semibold text-gray-300">📜 Full Activity Log</h2>
+                <button onclick="clearLog()" class="text-xs px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-400 transition-colors">Clear</button>
+            </div>
+            <div id="fullLog" class="bg-gray-900/50 rounded-xl border border-gray-700/30 p-4 max-h-[60vh] overflow-y-auto font-mono text-xs space-y-1">
+                <div class="text-gray-600 text-center py-4">No activity yet.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== FOOTER ====== -->
+    <footer class="border-t border-gray-800/60 mt-8 py-6 text-center text-xs text-gray-600">
+        ANICADE TECH &bull; Kabwe, Zambia &bull; +260 777 083 995 &bull; anicadetech@gmail.com
+        <br class="sm:hidden" />
+        <span class="sm:inline mx-2 hidden">&middot;</span>
+        &copy; 2026 ANICADE TECH &bull; Built with ❤️
+    </footer>
+
+    <!-- ====== ORDER MODAL ====== -->
+    <div id="orderModal" class="fixed inset-0 modal-overlay hidden z-50 flex items-center justify-center p-4">
+        <div class="modal-content bg-gray-900 rounded-2xl border border-gray-700/50 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div class="p-5 border-b border-gray-800 flex items-center justify-between">
+                <h3 class="font-semibold text-white">📦 New Customer Order</h3>
+                <button onclick="closeOrderModal()" class="text-gray-500 hover:text-white text-xl leading-none">&times;</button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div>
+                    <label class="text-xs text-gray-400 block mb-1">Customer Name *</label>
+                    <input id="orderName" type="text" value="John Mwale"
+                        class="w-full bg-gray-800/60 border border-gray-700/50 rounded-lg px-3 py-2 text-sm text-gray-200" />
+                </div>
+                <div>
+                    <label class="text-xs text-gray-400 block mb-1">Contact *</label>
+                    <input id="orderContact" type="text" value="+260 777 000 111"
+                        class="w-full bg-gray-800/60 border border-gray-700/50 rounded-lg px-3 py-2 text-sm text-gray-200" />
+                </div>
+                <div>
+                    <label class="text-xs text-gray-400 block mb-1">Service *</label>
+                    <select id="orderService"
+                        class="w-full bg-gray-800/60 border border-gray-700/50 rounded-lg px-3 py-2 text-sm text-gray-200"></select>
+                </div>
+                <div>
+                    <label class="text-xs text-gray-400 block mb-1">Details</label>
+                    <textarea id="orderDetails" rows="3"
+                        class="w-full bg-gray-800/60 border border-gray-700/50 rounded-lg px-3 py-2 text-sm text-gray-200 resize-none"
+                    >Customer inquiry via website</textarea>
+                </div>
+                <button onclick="placeOrder()" class="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-medium transition-colors">
+                    🚀 Place Order
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== ORDER DETAIL MODAL ====== -->
+    <div id="detailModal" class="fixed inset-0 modal-overlay hidden z-50 flex items-center justify-center p-4">
+        <div class="modal-content bg-gray-900 rounded-2xl border border-gray-700/50 w-full max-w-md">
+            <div class="p-5 border-b border-gray-800 flex items-center justify-between">
+                <h3 class="font-semibold text-white" id="detailTitle">Order Details</h3>
+                <button onclick="closeDetailModal()" class="text-gray-500 hover:text-white text-xl leading-none">&times;</button>
+            </div>
+            <div id="detailBody" class="p-5 space-y-3 text-sm"></div>
+        </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- JAVASCRIPT -->
+    <!-- ======================================================================= -->
+    <script>
+    // ============================================================
+    // DATA
+    // ============================================================
+
+    const AGENTS = [
+        { role: 'ana',         name: 'ANA',     title: 'CEO / Orchestrator',  emoji: '👑', color: '#a78bfa', bg: 'from-purple-500/15 to-purple-600/5' },
+        { role: 'web_developer',  name: 'Wade',  title: 'Web Developer',       emoji: '🌐', color: '#60a5fa', bg: 'from-blue-500/15 to-blue-600/5' },
+        { role: 'marketing_specialist', name: 'Maya', title: 'Marketing',      emoji: '📈', color: '#f472b6', bg: 'from-pink-500/15 to-pink-600/5' },
+        { role: 'ads_manager', name: 'Adrian',   title: 'Ads Manager',         emoji: '📢', color: '#fb923c', bg: 'from-orange-500/15 to-orange-600/5' },
+        { role: 'ai_automation_engineer', name: 'AIDA', title: 'AI Automation', emoji: '🤖', color: '#22d3ee', bg: 'from-cyan-500/15 to-cyan-600/5' },
+        { role: 'designer',    name: 'Dora',     title: 'Designer',            emoji: '🎨', color: '#fb7185', bg: 'from-rose-500/15 to-rose-600/5' },
+        { role: 'digital_products_manager', name: 'Phoenix', title: 'Digital Products', emoji: '💎', color: '#34d399', bg: 'from-emerald-500/15 to-emerald-600/5' },
+        { role: 'social_media_growth', name: 'Sage', title: 'Social Media',    emoji: '📱', color: '#facc15', bg: 'from-yellow-500/15 to-yellow-600/5' },
+        { role: 'customer_support', name: 'Sophie', title: 'Customer Support', emoji: '💬', color: '#14b8a6', bg: 'from-teal-500/15 to-teal-600/5' },
+        { role: 'sales_agent', name: 'Sierra',   title: 'Sales Agent',         emoji: '💰', color: '#fbbf24', bg: 'from-amber-500/15 to-amber-600/5' },
+        { role: 'marketplace_manager', name: 'Mark', title: 'Marketplace',     emoji: '🏪', color: '#818cf8', bg: 'from-indigo-500/15 to-indigo-600/5' },
+    ];
+
+    const SERVICE_CATALOG = {
+        "Website & Digital Presence": [
+            { name: "Basic Website", desc: "Simple website for small businesses and startups", price: 2500, label: "K2,500" },
+            { name: "Standard Business Website", desc: "Multi-page professional website with CMS", price: 3500, label: "K3,500" },
+            { name: "E-commerce Store", desc: "Full online store with payment integration", price: 5500, label: "K5,500" },
+            { name: "Portfolio Website", desc: "Showcase your work professionally", price: 2250, label: "K2,250" },
+            { name: "Website Redesign", desc: "Modernize your existing website", price: 2000, label: "K2,000" },
+            { name: "Website Maintenance", desc: "Monthly updates, security, backups", price: 1500, label: "K1,500/mo" },
+            { name: "Domain + Hosting Setup", desc: "One-time setup and configuration", price: 300, label: "K300" },
+        ],
+        "Advertising & Promotion": [
+            { name: "24-hour Advertising Slot", desc: "Premium placement for 24 hours", price: 150, label: "K150" },
+            { name: "Ad Creative Design", desc: "Professional graphics and copy", price: 375, label: "K375" },
+            { name: "Ads Account Setup", desc: "Facebook/Google Ads configuration", price: 500, label: "K500" },
+            { name: "Landing Page for Ads", desc: "High-converting landing page", price: 800, label: "K800" },
+            { name: "Sales Funnel Setup", desc: "Complete funnel from ad to sale", price: 1500, label: "K1,500" },
+            { name: "Monthly Ads Management", desc: "Ongoing campaign optimization", price: 600, label: "K600/mo" },
+        ],
+        "Lifetime Premium Digital Products": [
+            { name: "Lifetime Premium App", desc: "Per app, lifetime access", price: 150, label: "K100–150" },
+            { name: "Private Premium App Library", desc: "Access to ALL premium apps", price: 200, label: "K200" },
+            { name: "Mod App Configuration", desc: "Custom mod setup", price: 250, label: "K250" },
+            { name: "Ad-Free App Optimization", desc: "Remove ads from your apps", price: 150, label: "K150" },
+            { name: "App Support & Updates", desc: "Monthly maintenance", price: 100, label: "K100/mo" },
+        ],
+        "Design & Branding": [
+            { name: "Logo Design", desc: "Professional logo with 3 concepts", price: 250, label: "K250" },
+            { name: "Full Brand Identity Kit", desc: "Logo, colors, fonts, business cards", price: 800, label: "K800" },
+            { name: "Digital Product Setup", desc: "Your product ready for market", price: 400, label: "K400" },
+            { name: "Image Design Pack", desc: "5 custom designs", price: 100, label: "K100" },
+            { name: "Social Media Graphics", desc: "5 social media posts", price: 250, label: "K250" },
+            { name: "Custom Visual Graphics", desc: "Bespoke graphics for any need", price: 500, label: "K500" },
+        ],
+        "AI & Automation Services": [
+            { name: "AI Chatbot for Business", desc: "24/7 customer support bot", price: 1150, label: "K1,150" },
+            { name: "Social Media Automation", desc: "Auto-post across platforms", price: 875, label: "K875" },
+            { name: "AI Content System Setup", desc: "Automated content generation", price: 750, label: "K750" },
+            { name: "Workflow Automation", desc: "Connect your apps automatically", price: 1000, label: "K1,000" },
+            { name: "Analytics & Reporting Dashboard", desc: "Real-time business insights", price: 875, label: "K875" },
+        ],
+        "Facebook Followers": [
+            { name: "50 Facebook Followers", desc: "Boost your page credibility", price: 25, label: "K25" },
+            { name: "100 Facebook Followers", desc: "Grow your page audience fast", price: 50, label: "K50" },
+            { name: "200 Facebook Followers", desc: "Double your follower base quickly", price: 100, label: "K100" },
+            { name: "500 Facebook Followers", desc: "Major growth — best value pack", price: 250, label: "K250" },
+        ],
+        "WhatsApp Channels": [
+            { name: "1K Channel Followers", desc: "Launch with 1,000 followers", price: 50, label: "K50" },
+            { name: "2K Channel Followers", desc: "Grow to 2,000", price: 100, label: "K100" },
+            { name: "4K Channel Followers", desc: "Establish authority with 4,000", price: 200, label: "K200" },
+            { name: "6K Channel Followers", desc: "Build a large audience", price: 300, label: "K300" },
+            { name: "10K Channel Followers", desc: "Premium growth — maximum impact", price: 500, label: "K500" },
+        ],
+        "WhatsApp Boost": [
+            { name: "100 WA Boost Followers", desc: "Kickstart your WhatsApp growth", price: 25, label: "K25" },
+            { name: "200 WA Boost Followers", desc: "Steady boost", price: 50, label: "K50" },
+            { name: "400 WA Boost Followers", desc: "Accelerate your presence", price: 75, label: "K75" },
+            { name: "600 WA Boost Followers", desc: "Strong momentum", price: 100, label: "K100" },
+            { name: "1000 WA Boost Followers", desc: "Serious growth package", price: 175, label: "K175" },
+            { name: "1500 WA Boost Followers", desc: "Maximum boost — best value", price: 200, label: "K200" },
+        ],
+        "Agent & Income System": [
+            { name: "ANICADE Agent Program", desc: "Earn 15% commission on every sale", price: 0, label: "Free" },
+        ],
+        "Bundle Packages": [
+            { name: "Starter Web + Ads", desc: "Basic Website + 24hr Advertising — Save K350", price: 1250, label: "K1,250" },
+            { name: "Creator Starter Pack", desc: "Image Design (5) + Logo + Premium App — Save K275", price: 600, label: "K600" },
+        ],
+    };
+
+    // Flatten for search
+    const ALL_SERVICES = [];
+    for (const [cat, items] of Object.entries(SERVICE_CATALOG)) {
+        items.forEach(s => ALL_SERVICES.push({ ...s, category: cat }));
+    }
+
+    // Service routing: which agent handles which category
+    const SERVICE_ROUTING = {
+        "Website & Digital Presence": "web_developer",
+        "Advertising & Promotion": "ads_manager",
+        "Lifetime Premium Digital Products": "digital_products_manager",
+        "Design & Branding": "designer",
+        "AI & Automation Services": "ai_automation_engineer",
+        "Facebook Followers": "social_media_growth",
+        "WhatsApp Channels": "social_media_growth",
+        "WhatsApp Boost": "social_media_growth",
+        "Agent & Income System": "sales_agent",
+        "Bundle Packages": "web_developer",
+    };
+
+    const AGENT_COLORS = {
+        ana: 'purple', web_developer: 'blue', marketing_specialist: 'pink',
+        ads_manager: 'orange', ai_automation_engineer: 'cyan', designer: 'rose',
+        digital_products_manager: 'emerald', social_media_growth: 'yellow',
+        customer_support: 'teal', sales_agent: 'amber', marketplace_manager: 'indigo',
+    };
+
+    // ============================================================
+    // STATE
+    // ============================================================
+
+    const state = {
+        orders: [],
+        orderIdCounter: 0,
+        agentStatus: {},
+        activityLog: [],
+        fullLog: [],
+        orderTimers: {},
+    };
+
+    // Init agent status
+    AGENTS.forEach(a => {
+        state.agentStatus[a.role] = { status: 'online', task: null, busy: false, done: 0 };
+    });
+
+    // ============================================================
+    // AGENT SIMULATION
+    // ============================================================
+
+    function getAgent(role) {
+        return AGENTS.find(a => a.role === role);
+    }
+
+    function markBusy(role) {
+        state.agentStatus[role].busy = true;
+        updateAgentCards();
+    }
+
+    function markIdle(role) {
+        state.agentStatus[role].busy = false;
+        updateAgentCards();
+    }
+
+    function incrementDone(role) {
+        state.agentStatus[role].done++;
+        updateAgentCards();
+        updateStats();
+    }
+
+    function simulateAgentProcessing(agentRole, orderId, serviceName, delay = 2000) {
+        const agent = getAgent(agentRole);
+        markBusy(agentRole);
+
+        // System: ANA routes
+        addActivity('ana', `👑 ANA → **${agent.name}**: New task — "${serviceName}"`);
+        addLog('ana', `[ROUTE] ANA assigned "${serviceName}" to ${agent.name} (${agentRole})`);
+
+        setTimeout(() => {
+            addActivity(agentRole, `${agent.emoji} **${agent.name}**: Processing "${serviceName}"...`);
+            addLog(agentRole, `[WORK] ${agent.name} started work on "${serviceName}"`);
+
+            // Simulate some work
+            setTimeout(() => {
+                // Sometimes hand off to another agent for multi-department services
+                const handoffs = {
+                    'ai_automation_engineer': Math.random() > 0.6 ? 'designer' : null,
+                    'web_developer': Math.random() > 0.7 ? 'designer' : null,
+                    'ads_manager': Math.random() > 0.6 ? 'designer' : null,
+                };
+
+                const handoffTo = handoffs[agentRole];
+                if (handoffTo && Math.random() > 0.3) {
+                    const targetAgent = getAgent(handoffTo);
+                    addActivity('ana', `👑 ANA: Handoff **${agent.name}** → **${targetAgent.name}** (${serviceName})`);
+                    addLog('system', `[HANDOFF] ${agent.name} → ${targetAgent.name} for "${serviceName}"`);
+
+                    markIdle(agentRole);
+                    markBusy(handoffTo);
+
+                    setTimeout(() => {
+                        addActivity(handoffTo, `${targetAgent.emoji} **${targetAgent.name}**: Completed "${serviceName}" after handoff ✅`);
+                        addLog(handoffTo, `[DONE] ${targetAgent.name} completed "${serviceName}" (handoff from ${agent.name})`);
+                        markIdle(handoffTo);
+                        incrementDone(handoffTo);
+                        updateOrderStatus(orderId, 'completed', handoffTo);
+                        addLog('system', `[SYSTEM] Order #${orderId} completed by ${targetAgent.name}`);
+                        showToast(`✅ Order #${orderId} completed by ${targetAgent.name}`, 'success');
+                        updateStats();
+                    }, 1500 + Math.random() * 1500);
+                } else {
+                    addActivity(agentRole, `${agent.emoji} **${agent.name}**: Completed "${serviceName}" ✅`);
+                    addLog(agentRole, `[DONE] ${agent.name} completed "${serviceName}"`);
+                    markIdle(agentRole);
+                    incrementDone(agentRole);
+                    updateOrderStatus(orderId, 'completed', agentRole);
+                    addLog('system', `[SYSTEM] Order #${orderId} completed by ${agent.name}`);
+                    showToast(`✅ Order #${orderId} completed by ${agent.name}`, 'success');
+                    updateStats();
+                }
+            }, 2000 + Math.random() * 3000);
+        }, 1000 + Math.random() * 500);
+    }
+
+    // ============================================================
+    // ORDERS
+    // ============================================================
+
+    function placeOrder() {
+        const name = document.getElementById('orderName').value.trim() || 'Anonymous';
+        const contact = document.getElementById('orderContact').value.trim() || 'N/A';
+        const serviceSel = document.getElementById('orderService');
+        const serviceVal = serviceSel.value;
+        const details = document.getElementById('orderDetails').value.trim() || 'No details';
+
+        if (!serviceVal) { showToast('Please select a service', 'error'); return; }
+
+        const service = ALL_SERVICES.find(s => s.name === serviceVal);
+        if (!service) { showToast('Service not found', 'error'); return; }
+
+        closeOrderModal();
+
+        const orderId = ++state.orderIdCounter;
+        const agentRole = SERVICE_ROUTING[service.category] || 'customer_support';
+        const agent = getAgent(agentRole);
+
+        const order = {
+            id: orderId,
+            customer: name,
+            contact,
+            service: service.name,
+            category: service.category,
+            price: service.label,
+            details,
+            assignedTo: agentRole,
+            assignedName: agent ? agent.name : 'Support',
+            status: 'processing',
+            createdAt: new Date().toLocaleString(),
+            completedAt: null,
+            handoffs: [],
+            notes: [],
+        };
+
+        state.orders.unshift(order);
+        updateStats();
+        renderOrders();
+        renderActivityFeed();
+
+        addActivity('system', `📦 **New Order #${orderId}**: ${name} — ${service.name} (${service.label})`);
+        addLog('order', `[ORDER] #${orderId} | ${name} | ${service.name} | ${service.label} | → ${agent.name}`);
+
+        // ANA routes
+        setTimeout(() => {
+            addActivity('ana', `👑 ANA: Routing order #${orderId} to **${agent.name}** (${service.category})`);
+            addLog('ana', `[ROUTE] ANA assigned order #${orderId} to ${agent.name}`);
+
+            simulateAgentProcessing(agentRole, orderId, service.name);
+        }, 500);
+
+        showToast(`📦 Order #${orderId} placed — routed to ${agent.name}`, 'info');
+        // Switch to orders tab
+        switchTab('orders');
+    }
+
+    function updateOrderStatus(id, status, agent) {
+        const order = state.orders.find(o => o.id === id);
+        if (!order) return;
+        order.status = status;
+        order.completedAt = new Date().toLocaleString();
+        renderOrders();
+    }
+
+    // ============================================================
+    // ACTIVITY / LOG
+    // ============================================================
+
+    function addActivity(type, msg) {
+        const entry = { type, msg, time: new Date().toLocaleTimeString() };
+        state.activityLog.unshift(entry);
+        if (state.activityLog.length > 100) state.activityLog.pop();
+        renderActivityFeed();
+        // Also to full log
+        addLog(type, msg);
+    }
+
+    function addLog(type, msg) {
+        const entry = { type, msg, time: new Date().toLocaleTimeString() };
+        state.fullLog.unshift(entry);
+        if (state.fullLog.length > 500) state.fullLog.pop();
+        renderFullLog();
+    }
+
+    // ============================================================
+    // RENDER FUNCTIONS
+    // ============================================================
+
+    function renderAgentCards() {
+        const grid = document.getElementById('agentGrid');
+        grid.innerHTML = AGENTS.map(a => {
+            const st = state.agentStatus[a.role] || {};
+            const dotColor = st.busy ? 'bg-yellow-400' : 'bg-green-400';
+            const dotAnim = st.busy ? '' : 'pulse-dot';
+            const statusText = st.busy ? 'Busy' : 'Online';
+            const statusColor = st.busy ? 'text-yellow-400' : 'text-green-400';
+
+            return `
+                <div class="agent-card bg-gradient-to-br ${a.bg} rounded-xl p-3 border border-gray-700/40 ${st.busy ? 'busy' : ''}">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-2xl">${a.emoji}</span>
+                        <div class="min-w-0">
+                            <p class="font-semibold text-sm text-white truncate">${a.name}</p>
+                            <p class="text-xs text-gray-400 truncate">${a.title}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between mt-2">
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full ${dotColor} ${dotAnim}"></span>
+                            <span class="text-xs ${statusColor}">${statusText}</span>
+                        </span>
+                        <span class="text-xs text-gray-500">${st.done || 0} done</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function updateAgentCards() { renderAgentCards(); }
+
+    function renderServices() {
+        const grid = document.getElementById('servicesGrid');
+        const search = document.getElementById('serviceSearch').value.toLowerCase();
+        const catFilter = document.getElementById('categoryFilter').value;
+
+        let services = ALL_SERVICES;
+        if (catFilter !== 'all') services = services.filter(s => s.category === catFilter);
+        if (search) services = services.filter(s =>
+            s.name.toLowerCase().includes(search) ||
+            s.desc.toLowerCase().includes(search) ||
+            s.category.toLowerCase().includes(search)
+        );
+
+        if (services.length === 0) {
+            grid.innerHTML = '<div class="col-span-full text-center text-gray-600 py-8">No services found.</div>';
+            return;
+        }
+
+        grid.innerHTML = services.map(s => {
+            const agentRole = SERVICE_ROUTING[s.category] || 'support';
+            const agent = getAgent(agentRole);
+            return `
+                <div class="service-btn bg-gray-800/40 rounded-xl p-4 border border-gray-700/30">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="font-medium text-sm text-white">${s.name}</p>
+                            <p class="text-xs text-gray-400 mt-0.5 line-clamp-2">${s.desc}</p>
+                        </div>
+                        <span class="text-sm font-bold text-green-400 shrink-0">${s.label}</span>
+                    </div>
+                    <div class="flex items-center gap-2 mt-2">
+                        <span class="text-xs text-gray-500">${s.category}</span>
+                        <span class="text-xs text-gray-600">&middot;</span>
+                        <span class="text-xs text-gray-500">→ ${agent ? agent.name : 'Support'}</span>
+                    </div>
+                    <button onclick="quickOrder('${s.name}')"
+                        class="mt-2 text-xs px-3 py-1 rounded-lg bg-blue-600/20 text-blue-400 hover:bg-blue-600/30 transition-colors w-full">
+                        Order Now
+                    </button>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function renderOrders() {
+        const container = document.getElementById('ordersList');
+        if (state.orders.length === 0) {
+            container.innerHTML = '<div class="text-center text-gray-600 text-sm py-12">No orders yet. Click "+ New Order" to create one.</div>';
+            return;
+        }
+
+        container.innerHTML = state.orders.map(o => {
+            const statusColor = o.status === 'completed' ? 'badge-done' : o.status === 'processing' ? 'badge-active' : 'badge-pending';
+            const statusLabel = o.status === 'completed' ? '✅ Completed' : o.status === 'processing' ? '⏳ Processing' : '📋 Pending';
+            return `
+                <div class="bg-gray-800/40 rounded-xl p-4 border border-gray-700/30 flex items-center justify-between flex-wrap gap-3 cursor-pointer hover:bg-gray-800/60 transition-colors"
+                     onclick="showOrderDetail(${o.id})">
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-medium text-white">#${o.id} — ${o.service}</p>
+                        <p class="text-xs text-gray-400 mt-0.5">${o.customer} &bull; ${o.assignedName}</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="text-xs text-gray-500">${o.price}</span>
+                        <span class="badge ${statusColor}">${statusLabel}</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function renderActivityFeed() {
+        const feed = document.getElementById('activityFeed');
+        const count = document.getElementById('activityCount');
+        const items = state.activityLog.slice(0, 20);
+        count.textContent = `${state.activityLog.length} events`;
+
+        if (items.length === 0) {
+            feed.innerHTML = '<div class="text-center text-gray-600 text-sm py-6">System ready. Waiting for activity...</div>';
+            return;
+        }
+
+        feed.innerHTML = items.map(e => {
+            const cls = e.type === 'system' || e.type === 'order' ? e.type : e.type;
+            return `<div class="log-entry ${cls} text-xs py-1.5">
+                        <span class="text-gray-600 mr-2">${e.time}</span>
+                        <span>${e.msg}</span>
+                    </div>`;
+        }).join('');
+    }
+
+    function renderFullLog() {
+        const log = document.getElementById('fullLog');
+        const items = state.fullLog.slice(0, 200);
+        if (items.length === 0) {
+            log.innerHTML = '<div class="text-gray-600 text-center py-4">No activity yet.</div>';
+            return;
+        }
+        log.innerHTML = items.map(e => {
+            const cls = e.type === 'system' || e.type === 'order' ? e.type : e.type;
+            return `<div class="log-entry ${cls} py-1">
+                        <span class="text-gray-600 mr-2">${e.time}</span>
+                        <span>${e.msg}</span>
+                    </div>`;
+        }).join('');
+    }
+
+    function updateStats() {
+        const total = state.orders.length;
+        const done = state.orders.filter(o => o.status === 'completed').length;
+        document.getElementById('statOrders').textContent = total;
+        document.getElementById('statCompleted').textContent = done;
+    }
+
+    // ============================================================
+    // MODALS
+    // ============================================================
+
+    function openOrderModal() {
+        populateServiceSelect();
+        document.getElementById('orderModal').classList.remove('hidden');
+        document.getElementById('orderModal').classList.add('flex');
+    }
+
+    function closeOrderModal() {
+        document.getElementById('orderModal').classList.add('hidden');
+        document.getElementById('orderModal').classList.remove('flex');
+    }
+
+    function populateServiceSelect() {
+        const sel = document.getElementById('orderService');
+        sel.innerHTML = ALL_SERVICES.map(s =>
+            `<option value="${s.name}">${s.name} — ${s.label} (${s.category})</option>`
+        ).join('');
+    }
+
+    function showOrderDetail(id) {
+        const order = state.orders.find(o => o.id === id);
+        if (!order) return;
+        document.getElementById('detailTitle').textContent = `Order #${order.id}`;
+        document.getElementById('detailBody').innerHTML = `
+            <div class="grid grid-cols-2 gap-3">
+                <div><span class="text-gray-500 text-xs">Customer</span><p class="text-sm">${order.customer}</p></div>
+                <div><span class="text-gray-500 text-xs">Contact</span><p class="text-sm">${order.contact}</p></div>
+                <div><span class="text-gray-500 text-xs">Service</span><p class="text-sm">${order.service}</p></div>
+                <div><span class="text-gray-500 text-xs">Price</span><p class="text-sm text-green-400">${order.price}</p></div>
+                <div><span class="text-gray-500 text-xs">Assigned To</span><p class="text-sm">${order.assignedName}</p></div>
+                <div><span class="text-gray-500 text-xs">Status</span><p class="text-sm">${order.status === 'completed' ? '✅ Completed' : '⏳ Processing'}</p></div>
+            </div>
+            <div><span class="text-gray-500 text-xs">Details</span><p class="text-sm text-gray-300">${order.details}</p></div>
+            <div><span class="text-gray-500 text-xs">Created</span><p class="text-sm">${order.createdAt}</p></div>
+            ${order.completedAt ? `<div><span class="text-gray-500 text-xs">Completed</span><p class="text-sm">${order.completedAt}</p></div>` : ''}
+        `;
+        document.getElementById('detailModal').classList.remove('hidden');
+        document.getElementById('detailModal').classList.add('flex');
+    }
+
+    function closeDetailModal() {
+        document.getElementById('detailModal').classList.add('hidden');
+        document.getElementById('detailModal').classList.remove('flex');
+    }
+
+    function quickOrder(serviceName) {
+        const svc = ALL_SERVICES.find(s => s.name === serviceName);
+        if (!svc) return;
+        const sel = document.getElementById('orderService');
+        // Find the option
+        for (const opt of sel.options) {
+            if (opt.value === serviceName) { sel.value = serviceName; break; }
+        }
+        openOrderModal();
+    }
+
+    // ============================================================
+    // TABS
+    // ============================================================
+
+    function switchTab(name) {
+        document.querySelectorAll('.tab').forEach(t => {
+            t.classList.toggle('active', t.dataset.tab === name);
+            t.classList.toggle('text-gray-500', t.dataset.tab !== name);
+        });
+        document.querySelectorAll('.tab-content').forEach(c => {
+            c.classList.toggle('hidden', c.id !== `tab-${name}`);
+        });
+    }
+
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+    });
+
+    // ============================================================
+    // TOASTS
+    // ============================================================
+
+    function showToast(msg, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const colors = {
+            info: 'bg-blue-600/90 border-blue-500/50',
+            success: 'bg-green-600/90 border-green-500/50',
+            error: 'bg-red-600/90 border-red-500/50',
+        };
+        const el = document.createElement('div');
+        el.className = `toast ${colors[type] || colors.info} border rounded-lg px-4 py-2.5 text-sm text-white flex items-center gap-2 shadow-lg`;
+        el.innerHTML = `<span>${msg}</span>`;
+        container.appendChild(el);
+        setTimeout(() => {
+            el.classList.add('dismiss');
+            setTimeout(() => el.remove(), 400);
+        }, 3000);
+    }
+
+    // ============================================================
+    // RESET
+    // ============================================================
+
+    function resetSystem() {
+        if (!confirm('Reset the entire system? All orders and activity will be cleared.')) return;
+
+        state.orders = [];
+        state.orderIdCounter = 0;
+        state.activityLog = [];
+        state.fullLog = [];
+
+        AGENTS.forEach(a => {
+            state.agentStatus[a.role] = { status: 'online', task: null, busy: false, done: 0 };
+        });
+
+        renderAgentCards();
+        renderOrders();
+        renderActivityFeed();
+        renderFullLog();
+        updateStats();
+        addLog('system', '[SYSTEM] System reset');
+        showToast('🔄 System reset complete', 'info');
+    }
+
+    function clearLog() {
+        state.fullLog = [];
+        renderFullLog();
+    }
+
+    // ============================================================
+    // CATEGORY FILTER INIT
+    // ============================================================
+
+    function initCategoryFilter() {
+        const sel = document.getElementById('categoryFilter');
+        Object.keys(SERVICE_CATALOG).forEach(cat => {
+            const opt = document.createElement('option');
+            opt.value = cat;
+            opt.textContent = cat;
+            sel.appendChild(opt);
+        });
+    }
+
+    // ============================================================
+    // AUTO-DEMO: Simulate a welcome order
+    // ============================================================
+
+    function autoDemo() {
+        setTimeout(() => {
+            addLog('system', '[SYSTEM] 🚀 ANICADE TECH Multi-Agent System initialized');
+            addLog('system', `[SYSTEM] ${AGENTS.length} agents online — ANA is orchestrating`);
+            addLog('ana', `[READY] ANA (CEO) online — listening for requests`);
+            AGENTS.slice(1).forEach(a => {
+                addLog(a.role, `[READY] ${a.name} (${a.title}) ready`);
+            });
+            addActivity('system', `🚀 **${AGENTS.length} agents online** — ANA is orchestrating`);
+
+            // Simulate a demo order after a few seconds
+            setTimeout(() => {
+                const demoService = ALL_SERVICES.find(s => s.name === "Basic Website") || ALL_SERVICES[0];
+                const demoAgent = getAgent(SERVICE_ROUTING[demoService.category] || 'web_developer');
+                const demoId = ++state.orderIdCounter;
+
+                const order = {
+                    id: demoId,
+                    customer: 'Demo Client',
+                    contact: '+260 777 000 000',
+                    service: demoService.name,
+                    category: demoService.category,
+                    price: demoService.label,
+                    details: 'Demo order — welcome to ANICADE TECH!',
+                    assignedTo: demoAgent.role,
+                    assignedName: demoAgent.name,
+                    status: 'processing',
+                    createdAt: new Date().toLocaleString(),
+                    completedAt: null,
+                    handoffs: [],
+                    notes: [],
+                };
+                state.orders.unshift(order);
+                updateStats();
+                renderOrders();
+
+                addLog('order', `[ORDER] #${demoId} | Demo Client | ${demoService.name} | ${demoService.label} | → ${demoAgent.name}`);
+                addActivity('system', `📦 **Demo Order #${demoId}**: Demo Client — ${demoService.name}`);
+
+                setTimeout(() => {
+                    addActivity('ana', `👑 ANA → **${demoAgent.name}**: "${demoService.name}"`);
+                    addLog('ana', `[ROUTE] ANA assigned demo to ${demoAgent.name}`);
+                    simulateAgentProcessing(demoAgent.role, demoId, demoService.name);
+                }, 1500);
+
+            }, 2000);
+        }, 300);
+    }
+
+    // ============================================================
+    // CLOSE MODALS ON OVERLAY CLICK
+    // ============================================================
+
+    document.getElementById('orderModal').addEventListener('click', function(e) {
+        if (e.target === this) closeOrderModal();
+    });
+    document.getElementById('detailModal').addEventListener('click', function(e) {
+        if (e.target === this) closeDetailModal();
+    });
+
+    // ============================================================
+    // INIT
+    // ============================================================
+
+    initCategoryFilter();
+    renderAgentCards();
+    renderServices();
+    renderOrders();
+    renderActivityFeed();
+    renderFullLog();
+    updateStats();
+    document.getElementById('statServices').textContent = ALL_SERVICES.length;
+
+    // Start demo
+    autoDemo();
+
+    console.log(`🏢 ANICADE TECH Multi-Agent System`);
+    console.log(`🤖 ${AGENTS.length} agents registered`);
+    console.log(`📦 ${ALL_SERVICES.length} services available`);
+    console.log(`👑 ANA is the CEO orchestrator`);
+    </script>
+</body>
+</html>
